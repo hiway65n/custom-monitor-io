@@ -1,0 +1,20 @@
+{
+  "mode": "api",
+  "name": "Custom Metric Monitor",
+  "url": "https://api.coincap.io/v2/assets/bitcoin",
+  "http_method": "GET",
+  "json_path": "data.priceUsd",
+  "auth_header": "",
+  "verify_ssl": false,
+  "interval_sec": 15,
+  "format_line1": "Bitcoin USD",
+  "format_line2": "${val}",
+  "threshold_type": "number",
+  "operator": "greater_is_good",
+  "good_val": "50000",
+  "warn_val": "30000",
+  "good_color": "green",
+  "warn_color": "yellow",
+  "bad_color": "red",
+  "lcdwrite_path": ""
+}

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+
+# Deployment & Credentials
+askpass.bat
+*.key
+*.pem
+.env
+
+# System / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

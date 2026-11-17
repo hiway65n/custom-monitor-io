@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetMonitor - Custom Stat Controller</title>
+  <style>
+    :root {
+      --bg: #090d16;
+      --card-bg: #131c2e;
+      --card-border: #1e293b;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --input-bg: #0b1120;
+      --input-border: #334155;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --blue: #3b82f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 0.5rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      font-weight: 600;
+      background: #1e293b;
+      color: #38bdf8;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      border: 1px solid #334155;
+    }
+
+    /* Hardware LCD Simulation */
+    .lcd-preview-card {
+      background: #060911;
+      border: 2px solid #1e293b;
+      border-radius: 12px;
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .lcd-label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+    .lcd-screen {
+      width: 100%;
+      max-width: 380px;
+      height: 90px;
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-family: "Courier New", Courier, monospace;
+      font-weight: bold;
+      font-size: 1.3rem;
+      letter-spacing: 2px;
+      text-shadow: 0 0 2px rgba(0,0,0,0.8);
+      border: 4px solid #1e293b;
+      transition: background-color 0.4s ease, color 0.4s ease, box-shadow 0.4s ease;
+    }
+    .lcd-line {
+      white-space: pre;
+      overflow: hidden;
+      line-height: 1.3;
+    }
+
+    /* Colors */
+    .color-green  { background: #15803d; color: #dcfce7; box-shadow: 0 0 25px rgba(34, 197, 94, 0.4); }
+    .color-yellow { background: #a16207; color: #fef9c3; box-shadow: 0 0 25px rgba(234, 179, 8, 0.4); }
+    .color-red    { background: #b91c1c; color: #fee2e2; box-shadow: 0 0 25px rgba(239, 68, 68, 0.4); }
+    .color-blue   { background: #1d4ed8; color: #dbeafe; box-shadow: 0 0 25px rgba(59, 130, 246, 0.4); }
+    .color-cyan   { background: #0e7490; color: #cffafe; box-shadow: 0 0 25px rgba(6, 182, 212, 0.4); }
+    .color-magenta{ background: #9d174d; color: #fce7f3; box-shadow: 0 0 25px rgba(236, 72, 153, 0.4); }
+    .color-off    { background: #1e293b; color: #64748b; box-shadow: none; }
+
+    .live-meta {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      gap: 1.5rem;
+    }
+    .live-meta span strong { color: var(--text); }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+    .card-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+    label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .hint {
+      font-size: 0.75rem;
+      color: #64748b;
+    }
+    input, select, textarea {
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text);
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+    @media (max-width: 600px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--accent-hover); color: white; width: 100%; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-secondary { background: #1e293b; color: var(--text); border: 1px solid var(--input-border); }
+    .btn-secondary:hover { background: #334155; }
+
+    .test-palette {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 0.5rem;
+    }
+    .btn-color {
+      padding: 0.5rem;
+      font-size: 0.8rem;
+      font-weight: bold;
+      color: white;
+      border-radius: 6px;
+      border: none;
+      cursor: pointer;
+      text-transform: capitalize;
+    }
+    .b-green { background: #15803d; }
+    .b-yellow { background: #a16207; }
+    .b-red { background: #b91c1c; }
+    .b-blue { background: #1d4ed8; }
+    .b-cyan { background: #0e7490; }
+    .b-magenta { background: #9d174d; }
+    .b-off { background: #334155; }
+
+    #toast {
+      position: fixed;
+      bottom: 1.5rem;
+      right: 1.5rem;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 0.75rem 1.25rem;
+      border-radius: 8px;
+      display: none;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <h1>📟 NetMonitor Controller</h1>
+    <span class="badge" id="host-badge">NetMonitor Device</span>
+  </header>
+
+  <!-- Live Simulated LCD Display -->
+  <div class="lcd-preview-card">
+    <div class="lcd-label">Physical Screen Preview (16x2)</div>
+    <div class="lcd-screen color-green" id="lcd-preview">
+      <div class="lcd-line" id="preview-l1">Initializing...</div>
+      <div class="lcd-line" id="preview-l2">Starting up</div>
+    </div>
+    <div class="live-meta">
+      <span>Value: <strong id="meta-val">--</strong></span>
+      <span>Color: <strong id="meta-color">GREEN</strong></span>
+      <span>Last Polled: <strong id="meta-time">Just now</strong></span>
+    </div>
+  </div>
+
+  <!-- Configuration Form -->
+  <div class="card">
+    <div class="card-title">⚙️ Monitoring Target & Thresholds</div>
+
+    <div class="form-group">
+      <label>Quick Preset Templates</label>
+      <select id="preset-selector" onchange="applyPreset()">
+        <option value="">-- Choose a template to auto-fill --</option>
+        <option value="birdnet_go">🐦 BirdNET-Go (Last Bird Identified)</option>
+        <option value="home_assistant">Home Assistant Entity (Temperature)</option>
+        <option value="pihole">Pi-hole (Ads Blocked %)</option>
+        <option value="ping_gateway">Local Gateway Ping / Health</option>
+        <option value="crypto_bitcoin">Bitcoin USD Price</option>
+      </select>
+    </div>
+
+    <div class="form-group">
+      <label>Service Endpoint (URL)</label>
+      <input type="text" id="url" value="{{ config.url }}" placeholder="https://api.coincap.io/v2/assets/bitcoin or http://192.168.1.1">
+      <span class="hint">HTTP GET or POST endpoint providing your stat.</span>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>HTTP Method</label>
+        <select id="http_method">
+          <option value="GET" {% if config.http_method == 'GET' %}selected{% endif %}>GET</option>
+          <option value="POST" {% if config.http_method == 'POST' %}selected{% endif %}>POST</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>JSON Path / Key (Optional)</label>
+        <input type="text" id="json_path" value="{{ config.json_path }}" placeholder="e.g. data.priceUsd or state">
+        <span class="hint">Dot notation for JSON keys. Leave empty for raw text or HTTP status code.</span>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Authorization Header (Optional)</label>
+      <input type="text" id="auth_header" value="{{ config.auth_header }}" placeholder="Bearer eyJhbGciOi...">
+      <span class="hint">Used for Home Assistant tokens, API keys, or Basic Auth.</span>
+    </div>
+
+    <div class="form-group" style="flex-direction: row; align-items: center; gap: 0.5rem; margin: 0.25rem 0;">
+      <input type="checkbox" id="verify_ssl" style="width: auto; margin: 0;" {% if config.verify_ssl %}checked{% endif %}>
+      <label for="verify_ssl" style="cursor: pointer; margin: 0; color: var(--text);">Strict SSL Verification (leave unchecked for local routers/self-signed certs)</label>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Line 1 Display Template</label>
+        <input type="text" id="format_line1" value="{{ config.format_line1 }}" maxlength="16">
+        <span class="hint">Max 16 chars. Use {val} to insert stat.</span>
+      </div>
+
+      <div class="form-group">
+        <label>Line 2 Display Template</label>
+        <input type="text" id="format_line2" value="{{ config.format_line2 }}" maxlength="16">
+        <span class="hint">Max 16 chars. e.g. "Val: {val}"</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label>Threshold Evaluation Rule</label>
+        <select id="operator" onchange="toggleThresholdInputs()">
+          <option value="not_empty" {% if config.operator == 'not_empty' %}selected{% endif %}>Any Value is Good (Not Empty)</option>
+          <option value="less_is_good" {% if config.operator == 'less_is_good' %}selected{% endif %}>Lower is Good (&le; Good)</option>
+          <option value="greater_is_good" {% if config.operator == 'greater_is_good' %}selected{% endif %}>Higher is Good (&ge; Good)</option>
+          <option value="exact_match" {% if config.operator == 'exact_match' %}selected{% endif %}>Exact String Match</option>
+          <option value="contains" {% if config.operator == 'contains' %}selected{% endif %}>String Contains</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Refresh Interval (Seconds)</label>
+        <input type="number" id="interval_sec" value="{{ config.interval_sec }}" min="5" max="3600">
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="form-group">
+        <label id="lbl-good">Good Threshold Value (Green)</label>
+        <input type="text" id="good_val" value="{{ config.good_val }}">
+      </div>
+
+      <div class="form-group">
+        <label id="lbl-warn">Warning Threshold Value (Yellow)</label>
+        <input type="text" id="warn_val" value="{{ config.warn_val }}">
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top: 0.5rem;">
+      <button class="btn btn-secondary" onclick="forcePoll()">🔄 Poll Now</button>
+      <button class="btn btn-primary" onclick="saveConfiguration()">💾 Save & Apply</button>
+    </div>
+  </div>
+
+  <!-- Manual Hardware Screen Control Card -->
+  <div class="card">
+    <div class="card-title">💡 Manual Display & Backlight Test</div>
+    <div class="hint">Test physical screen updates and verify backlight RGB LEDs directly:</div>
+
+    <div class="test-palette">
+      <button class="btn-color b-green" onclick="testScreen('green')">Green</button>
+      <button class="btn-color b-yellow" onclick="testScreen('yellow')">Yellow</button>
+      <button class="btn-color b-red" onclick="testScreen('red')">Red</button>
+      <button class="btn-color b-blue" onclick="testScreen('blue')">Blue</button>
+      <button class="btn-color b-cyan" onclick="testScreen('cyan')">Cyan</button>
+      <button class="btn-color b-magenta" onclick="testScreen('magenta')">Purple</button>
+      <button class="btn-color b-off" onclick="testScreen('off')">Off</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast">Saved!</div>
+
+<script>
+  const presets = {{ presets | tojson }};
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.style.display = 'block';
+    setTimeout(() => { t.style.display = 'none'; }, 3000);
+  }
+
+  function applyPreset() {
+    const key = document.getElementById('preset-selector').value;
+    if (!key || !presets[key]) return;
+    const p = presets[key];
+    document.getElementById('url').value = p.url;
+    document.getElementById('json_path').value = p.json_path || "";
+    document.getElementById('auth_header').value = p.auth_header || "";
+    document.getElementById('verify_ssl').checked = !!p.verify_ssl;
+    document.getElementById('format_line1').value = p.format_line1;
+    document.getElementById('format_line2').value = p.format_line2;
+    document.getElementById('good_val').value = p.good_val;
+    document.getElementById('warn_val').value = p.warn_val || "";
+    document.getElementById('operator').value = p.operator;
+    document.getElementById('interval_sec').value = p.interval_sec || 15;
+    toggleThresholdInputs();
+    showToast(`Loaded "${p.name}" preset`);
+  }
+
+  function toggleThresholdInputs() {
+    const op = document.getElementById('operator').value;
+    const isString = op === 'exact_match' || op === 'contains';
+    const isNotEmpty = op === 'not_empty';
+
+    document.getElementById('good_val').disabled = isNotEmpty;
+    document.getElementById('warn_val').disabled = isNotEmpty;
+
+    if (isNotEmpty) {
+      document.getElementById('lbl-good').innerText = 'Good (Any non-empty value)';
+      document.getElementById('lbl-warn').innerText = 'Warning (Not used)';
+    } else {
+      document.getElementById('lbl-good').innerText = isString ? 'Good Match Text (Green)' : 'Good Threshold (Green)';
+      document.getElementById('lbl-warn').innerText = isString ? 'Warning Match Text (Yellow)' : 'Warning Threshold (Yellow)';
+    }
+  }
+
+  function saveConfiguration() {
+    const op = document.getElementById('operator').value;
+    const isString = op === 'exact_match' || op === 'contains';
+    const payload = {
+      url: document.getElementById('url').value.trim(),
+      http_method: document.getElementById('http_method').value,
+      json_path: document.getElementById('json_path').value.trim(),
+      auth_header: document.getElementById('auth_header').value.trim(),
+      verify_ssl: document.getElementById('verify_ssl').checked,
+      format_line1: document.getElementById('format_line1').value,
+      format_line2: document.getElementById('format_line2').value,
+      operator: op,
+      threshold_type: isString ? 'string' : 'number',
+      good_val: document.getElementById('good_val').value.trim(),
+      warn_val: document.getElementById('warn_val').value.trim(),
+      interval_sec: parseInt(document.getElementById('interval_sec').value) || 15,
+      good_color: "green",
+      warn_color: "yellow",
+      bad_color: "red"
+    };
+
+    fetch('/api/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(d => {
+      showToast('Configuration applied!');
+      fetchStatus();
+    })
+    .catch(err => alert('Save failed: ' + err));
+  }
+
+  function forcePoll() {
+    fetch('/api/poll_now', { method: 'POST' })
+      .then(() => {
+        showToast('Polling triggered...');
+        setTimeout(fetchStatus, 1500);
+      });
+  }
+
+  function testScreen(color) {
+    const l1 = document.getElementById('format_line1').value.replace('{val}', 'TEST');
+    const l2 = "Color: " + color.toUpperCase();
+    fetch('/api/test', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ line1: l1, line2: l2, color: color })
+    })
+    .then(r => r.json())
+    .then(d => {
+      updateLcdView(l1, l2, color, "TEST", "Just now");
+      showToast(`Set screen to ${color}`);
+    });
+  }
+
+  function updateLcdView(l1, l2, color, val, polledTime) {
+    document.getElementById('preview-l1').innerText = (l1 || "").padEnd(16, ' ').slice(0, 16);
+    document.getElementById('preview-l2').innerText = (l2 || "").padEnd(16, ' ').slice(0, 16);
+    
+    const preview = document.getElementById('lcd-preview');
+    preview.className = 'lcd-screen color-' + (color || 'green');
+
+    document.getElementById('meta-val').innerText = val;
+    document.getElementById('meta-color').innerText = (color || 'green').toUpperCase();
+    if (polledTime) document.getElementById('meta-time').innerText = polledTime;
+  }
+
+  function fetchStatus() {
+    fetch('/api/status')
+      .then(r => r.json())
+      .then(s => {
+        updateLcdView(s.display_line1, s.display_line2, s.evaluated_color, s.last_value, s.last_polled);
+      })
+      .catch(console.error);
+  }
+
+  // Poll status periodically for live preview
+  setInterval(fetchStatus, 3000);
+  fetchStatus();
+  toggleThresholdInputs();
+</script>
+</body>
+</html>
+

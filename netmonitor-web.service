@@ -1,0 +1,16 @@
+[Unit]
+Description=NetMonitor Custom Stat Web Controller & LCD Service
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/custom-monitor
+Environment=PORT=5000
+ExecStart=/usr/bin/python3 /opt/custom-monitor/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+
