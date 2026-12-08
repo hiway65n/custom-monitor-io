@@ -1,4 +1,4 @@
-﻿param(
+param(
     [string]$DeviceIp = "192.168.1.100",
     [string]$Username = "system",
     [string]$Password = "n3tm0n1t0r",
